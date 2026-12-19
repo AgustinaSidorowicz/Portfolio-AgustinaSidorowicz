@@ -1,5 +1,4 @@
 // ===== Hero background rotation =====
-// Para agregar fotos: poner el archivo en assets/images/heros/ y sumarlo a esta lista.
 const HERO_IMAGES = [
   'assets/images/heros/hero-1.jpg',
   'assets/images/heros/hero-2.jpg',
@@ -60,8 +59,7 @@ navLinks.querySelectorAll('a').forEach(a => {
   a.addEventListener('click', closeNavMenu);
 });
 
-// Cerrar el menú al scrollear o al tocar fuera de él, para que no quede abierto
-// mientras se navega la página o se abren videos en mobile.
+
 window.addEventListener('scroll', () => {
   if (navLinks.classList.contains('open')) closeNavMenu();
 });
@@ -91,8 +89,7 @@ function setLang(l) {
   });
   document.documentElement.lang = l;
 }
-// Aplicar el idioma por defecto al cargar para que los textos data-es se muestren
-// desde el inicio (sin esperar a que el usuario toque el switch ES/EN).
+
 setLang('es');
 
 // ===== Reel play =====
@@ -110,17 +107,22 @@ document.getElementById('reel-play').addEventListener('click', playReel);
 const lightbox = document.getElementById('lightbox');
 const lightboxIframe = document.getElementById('lightbox-iframe');
 
-document.querySelectorAll('.work-card[data-video-url]').forEach(card => {
+document.querySelectorAll('.work-card[data-video-url], .work-card[data-embed-url]').forEach(card => {
   card.addEventListener('click', () => {
+    const videoUrl = card.getAttribute('data-video-url');
     // playsinline=1 mantiene el video dentro del lightbox en iOS (evita el reproductor
     // nativo a pantalla completa); rel=0 limita los videos relacionados al mismo canal.
-    lightboxIframe.src = card.getAttribute('data-video-url') + '&playsinline=1&rel=0';
+    // data-embed-url (ej. Instagram) se usa tal cual, sin parámetros de YouTube.
+    lightboxIframe.src = videoUrl
+      ? videoUrl + '&playsinline=1&rel=0'
+      : card.getAttribute('data-embed-url');
+    lightbox.classList.toggle('vertical', card.hasAttribute('data-vertical'));
     lightbox.classList.add('open');
   });
 });
 
 function closeLightbox() {
-  lightbox.classList.remove('open');
+  lightbox.classList.remove('open', 'vertical');
   lightboxIframe.src = '';
 }
 document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
@@ -137,7 +139,9 @@ const slides = track.querySelectorAll('.slide');
 let carouselIndex = 0;
 
 function visibleSlides() {
-  return window.innerWidth <= 768 ? 1 : 3;
+  const wrap = track.parentElement.clientWidth;
+  const step = slides[0].offsetWidth + 16; // gap 1rem
+  return Math.max(1, Math.floor((wrap + 16) / step));
 }
 
 function updateCarousel() {
@@ -160,9 +164,11 @@ function scrollToIndex(i) {
 
 document.getElementById('carousel-next').addEventListener('click', () => {
   selectGalleryImage(mod(galleryActiveIndex + 1, slides.length));
+  revealAboutPhotoOnMobile();
 });
 document.getElementById('carousel-prev').addEventListener('click', () => {
   selectGalleryImage(mod(galleryActiveIndex - 1, slides.length));
+  revealAboutPhotoOnMobile();
 });
 window.addEventListener('resize', updateCarousel);
 updateCarousel();
@@ -196,11 +202,23 @@ function selectGalleryImage(i) {
   scrollToIndex(i);
 }
 
+const aboutPhoto = document.querySelector('.about-photo');
+function revealAboutPhotoOnMobile() {
+  if (window.innerWidth > 768) return;
+  const r = aboutPhoto.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight) {
+    const top = window.scrollY + r.top - navbar.offsetHeight - 16;
+    window.scrollTo({ top, behavior: heroReducedMotion ? 'auto' : 'smooth' });
+  }
+}
+
 slides.forEach((slide, i) => {
-  slide.addEventListener('click', () => selectGalleryImage(i));
+  slide.addEventListener('click', () => {
+    selectGalleryImage(i);
+    revealAboutPhotoOnMobile();
+  });
 });
 
-// La foto grande arranca mostrando la primera imagen de la galería, sin fade.
 const firstSlideImg = slides[0].querySelector('img');
 aboutLayers[aboutActiveLayer].src = firstSlideImg.currentSrc || firstSlideImg.src;
 slides[0].classList.add('active');
